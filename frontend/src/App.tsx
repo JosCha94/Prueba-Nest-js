@@ -27,9 +27,11 @@ const emptyForm: UsuarioForm = {
 function App() {
   const [form, setForm] = useState<UsuarioForm>(emptyForm)
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const isEditing = editingId !== null
 
   const loadUsuarios = async () => {
     const response = await fetch(API_URL)
@@ -54,14 +56,25 @@ function App() {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
+  const handleEdit = (usuario: Usuario) => {
+    setEditingId(usuario.id)
+    setForm({
+      nombres: usuario.nombres,
+      apellidos: usuario.apellidos,
+      dni: String(usuario.dni),
+      correo: usuario.correo,
+    })
+    setError(null)
+  }
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
     setSaving(true)
 
     try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
+      const response = await fetch(isEditing ? `${API_URL}/${editingId}` : API_URL, {
+        method: isEditing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
@@ -70,13 +83,22 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('No se pudo registrar el usuario')
+        throw new Error(
+          isEditing ? 'No se pudo actualizar el usuario' : 'No se pudo registrar el usuario',
+        )
       }
 
       setForm(emptyForm)
+      setEditingId(null)
       await loadUsuarios()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al registrar el usuario')
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEditing
+            ? 'Error al actualizar el usuario'
+            : 'Error al registrar el usuario',
+      )
     } finally {
       setSaving(false)
     }
@@ -93,7 +115,9 @@ function App() {
         </header>
 
         <section className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-xl font-semibold">Nuevo usuario</h2>
+          <h2 className="mb-4 text-xl font-semibold">
+            {isEditing ? 'Editar usuario' : 'Nuevo usuario'}
+          </h2>
           <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               Nombres
@@ -138,7 +162,13 @@ function App() {
                 disabled={saving}
                 className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-400"
               >
-                {saving ? 'Guardando...' : 'Registrar usuario'}
+                {saving
+                  ? isEditing
+                    ? 'Actualizando...'
+                    : 'Guardando...'
+                  : isEditing
+                    ? 'Actualizar usuario'
+                    : 'Registrar usuario'}
               </button>
             </div>
           </form>
@@ -158,18 +188,19 @@ function App() {
                   <th className="px-6 py-3 font-semibold">Apellidos</th>
                   <th className="px-6 py-3 font-semibold">DNI</th>
                   <th className="px-6 py-3 font-semibold">Correo</th>
+                  <th className="px-6 py-3 font-semibold">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
                       Cargando usuarios...
                     </td>
                   </tr>
                 ) : usuarios.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
                       No hay usuarios registrados.
                     </td>
                   </tr>
@@ -181,6 +212,15 @@ function App() {
                       <td className="px-6 py-3">{usuario.apellidos}</td>
                       <td className="px-6 py-3">{usuario.dni}</td>
                       <td className="px-6 py-3">{usuario.correo}</td>
+                      <td className="px-6 py-3">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(usuario)}
+                          className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100"
+                        >
+                          Editar
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
