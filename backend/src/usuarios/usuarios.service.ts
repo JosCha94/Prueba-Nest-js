@@ -20,4 +20,16 @@ export class UsuariosService {
       },
     });
   }
+
+  update(id: number, updateUsuarioDto: CreateUsuarioDto) {
+    return this.prisma.usuario.update({
+      where: { id },
+      data: {
+        nombres: updateUsuarioDto.nombres,
+        apellidos: updateUsuarioDto.apellidos,
+        dni: Number(updateUsuarioDto.dni),
+        correo: updateUsuarioDto.correo,
+      },
+    });
+  }
 }

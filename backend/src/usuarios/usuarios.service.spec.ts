@@ -11,6 +11,7 @@ describe('UsuariosService', () => {
     usuario: {
       findMany: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
     },
   };
 
@@ -58,6 +59,28 @@ describe('UsuariosService', () => {
 
     await expect(service.create(dto)).resolves.toEqual(created);
     expect(prisma.usuario.create).toHaveBeenCalledWith({
+      data: {
+        nombres: dto.nombres,
+        apellidos: dto.apellidos,
+        dni: 87654321,
+        correo: dto.correo,
+      },
+    });
+  });
+
+  it('update debe modificar un usuario existente', async () => {
+    const dto: CreateUsuarioDto = {
+      nombres: 'Luis Alberto',
+      apellidos: 'Gómez',
+      dni: 87654321,
+      correo: 'luis.alberto@test.com',
+    };
+    const updated = { id: 2, ...dto };
+    prisma.usuario.update.mockResolvedValue(updated);
+
+    await expect(service.update(2, dto)).resolves.toEqual(updated);
+    expect(prisma.usuario.update).toHaveBeenCalledWith({
+      where: { id: 2 },
       data: {
         nombres: dto.nombres,
         apellidos: dto.apellidos,
